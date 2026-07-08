@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -10,7 +12,7 @@ app.MapGet("/health", () => Results.Json(new { ok = true }));
 app.MapGet("/", () =>
 {
     using var c = Db.Open();
-    return Results.Content(Html.Index(Db.Tickets(c)), "text/html");
+    return Results.Content(Html.Index(Db.Tickets(c), Db.Stats(c)), "text/html");
 });
 
 // ponytail: raw form reads, no antiforgery — single local demo user
@@ -22,6 +24,7 @@ app.MapPost("/tickets", async (HttpRequest req) =>
 
     using var c = Db.Open();
     var id = Db.InsertTicket(c, DateTime.UtcNow.ToString("o"), subject, body);
+    Db.AddEvent(c, id, "demo-user", "created");
 
     // ponytail: synchronous LLM call, ~2-3s page response — no queue at demo scale
     var t = await Triage.Classify(subject, body);
@@ -32,6 +35,7 @@ app.MapPost("/tickets", async (HttpRequest req) =>
         """,
         ("$st", status), ("$c", t.Category), ("$p", t.Priority), ("$t", t.Team),
         ("$m", t.Summary), ("$f", t.Confidence), ("$id", id));
+    Db.AddEvent(c, id, "ai", "ai_triaged", JsonSerializer.Serialize(t));
     return Results.Redirect("/");
 });
 
@@ -52,6 +56,7 @@ app.MapPost("/tickets/{id:long}/approve", (long id) =>
     if (Db.GetTicket(c, id) is null) return Results.NotFound();
     Db.Exec(c, "UPDATE tickets SET status = 'approved', decided_by = 'demo-user', decided_at = $n WHERE id = $id",
         ("$n", DateTime.UtcNow.ToString("o")), ("$id", id)); // ponytail: no auth — decided_by hardcoded until a 2nd user exists
+    Db.AddEvent(c, id, "demo-user", "approved");
     return Results.Redirect("/review");
 });
 
@@ -71,7 +76,23 @@ app.MapPost("/tickets/{id:long}/override", async (long id, HttpRequest req) =>
           decided_by = 'demo-user', decided_at = $n WHERE id = $id
         """,
         ("$c", cat), ("$p", pri), ("$t", team), ("$n", DateTime.UtcNow.ToString("o")), ("$id", id));
+
+    // an "override" that changes nothing is really an approval — keeps the override-rate metric honest
+    if (cat != t.Category || pri != t.Priority || team != t.Team)
+        Db.AddEvent(c, id, "demo-user", "overridden", JsonSerializer.Serialize(new
+        {
+            before = new { category = t.Category, priority = t.Priority, team = t.Team },
+            after = new { category = cat, priority = pri, team },
+        }));
+    else
+        Db.AddEvent(c, id, "demo-user", "approved");
     return Results.Redirect("/review");
+});
+
+app.MapGet("/audit", () =>
+{
+    using var c = Db.Open();
+    return Results.Content(Html.Audit(Db.Events(c)), "text/html");
 });
 
 app.Run();

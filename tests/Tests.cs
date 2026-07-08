@@ -165,6 +165,69 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task Every_action_writes_an_audit_event()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"Audit {Guid.NewGuid():N}");
+        await client.PostAsync($"/tickets/{t.Id}/approve", null);
+
+        using var c = Db.Open();
+        var actions = Db.Events(c).Where(e => e.TicketId == t.Id).Select(e => e.Action).ToHashSet();
+        Assert.Superset(new HashSet<string> { "created", "ai_triaged", "approved" }, actions);
+    }
+
+    [Fact]
+    public async Task Override_event_records_before_and_after()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"AuditOverride {Guid.NewGuid():N}");
+        await client.PostAsync($"/tickets/{t.Id}/override", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["category"] = "Software", ["priority"] = "P3", ["team"] = "Applications" }));
+
+        using var c = Db.Open();
+        var e = Db.Events(c).Single(e => e.TicketId == t.Id && e.Action == "overridden");
+        Assert.Contains("\"before\"", e.Detail);
+        Assert.Contains("Network", e.Detail);   // AI's suggestion
+        Assert.Contains("Software", e.Detail);  // human's decision
+    }
+
+    [Fact]
+    public async Task Override_with_unchanged_values_counts_as_approval()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"NoChange {Guid.NewGuid():N}");
+        await client.PostAsync($"/tickets/{t.Id}/override", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["category"] = t.Category!, ["priority"] = t.Priority!, ["team"] = t.Team!,
+            }));
+
+        using var c = Db.Open();
+        var events = Db.Events(c).Where(e => e.TicketId == t.Id).ToList();
+        Assert.DoesNotContain(events, e => e.Action == "overridden");
+        Assert.Contains(events, e => e.Action == "approved");
+    }
+
+    [Fact]
+    public async Task Stats_reflect_override_rate()
+    {
+        using (var c = Db.Open()) { Db.Exec(c, "DELETE FROM tickets"); Db.Exec(c, "DELETE FROM events"); }
+        var client = Client();
+
+        var a = await CreateTicket(client, $"Stats1 {Guid.NewGuid():N}");
+        var b = await CreateTicket(client, $"Stats2 {Guid.NewGuid():N}");
+        await client.PostAsync($"/tickets/{a.Id}/approve", null);
+        await client.PostAsync($"/tickets/{b.Id}/override", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["category"] = "Software", ["priority"] = "P3", ["team"] = "Applications" }));
+
+        using var c2 = Db.Open();
+        var stats = Db.Stats(c2);
+        Assert.Equal(2, stats.Total);
+        Assert.Equal(0.5, stats.OverrideRate);
+        Assert.Equal(0.95, stats.AvgConfidence);
+    }
+
+    [Fact]
     public async Task Out_of_enum_values_fall_back()
     {
         var t = await CreateWithHook(

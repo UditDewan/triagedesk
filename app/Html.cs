@@ -20,6 +20,9 @@ public static class Html
           .prio-P1 { color: #c0392b; font-weight: bold; }
           .prio-P2 { color: #d35400; font-weight: bold; }
           .muted { color: #777; }
+          .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
+          .stats div { border: 1px solid #ccc; border-radius: .4rem; padding: .5rem 1.2rem; }
+          .stats b { display: block; font-size: 1.5rem; }
         </style></head>
         <body>
         <h1>TriageDesk</h1>
@@ -28,7 +31,7 @@ public static class Html
         </body></html>
         """;
 
-    public static string Index(List<Ticket> tickets)
+    public static string Index(List<Ticket> tickets, (long Total, double? OverrideRate, double? AvgConfidence) stats)
     {
         var rows = string.Join("\n", tickets.Select(t => $"""
             <tr>
@@ -43,6 +46,11 @@ public static class Html
             </tr>
             """));
         return Layout("Tickets", $"""
+            <div class="stats">
+              <div><b>{stats.Total}</b>total tickets</div>
+              <div><b>{(stats.OverrideRate is { } o ? o.ToString("0%") : "–")}</b>override rate</div>
+              <div><b>{(stats.AvgConfidence is { } a ? a.ToString("0.00") : "–")}</b>avg. confidence</div>
+            </div>
             <h2>New ticket</h2>
             <form method="post" action="/tickets">
               <p><input type="text" name="subject" placeholder="Subject" size="60" required></p>
@@ -86,6 +94,51 @@ public static class Html
             </table>
             """);
     }
+
+    public static string Audit(List<Event> events)
+    {
+        var rows = string.Join("\n", events.Select(e => $"""
+            <tr>
+              <td>{E(e.Ts[..16].Replace("T", " "))}</td>
+              <td>#{e.TicketId} {E(e.Subject)}</td>
+              <td>{E(e.Actor)}</td>
+              <td>{E(e.Action)}</td>
+              <td>{Detail(e)}</td>
+            </tr>
+            """));
+        return Layout("Audit", $"""
+            <h2>Audit trail</h2>
+            <p class="muted">Every create, AI triage, approval, and override — newest first.</p>
+            <table>
+              <tr><th>When (UTC)</th><th>Ticket</th><th>Actor</th><th>Action</th><th>Detail</th></tr>
+              {rows}
+            </table>
+            """);
+    }
+
+    static string Detail(Event e)
+    {
+        if (e.Detail is null) return "";
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(e.Detail);
+            var r = doc.RootElement;
+            if (e.Action == "overridden") // before → after, the governance exhibit
+            {
+                var b = r.GetProperty("before");
+                var a = r.GetProperty("after");
+                return $"{Triple(b)} <b>→</b> {Triple(a)}";
+            }
+            if (e.Action == "ai_triaged")
+                return E($"{r.GetProperty("Category")} / {r.GetProperty("Priority")} / {r.GetProperty("Team")}" +
+                         $" · conf {r.GetProperty("Confidence").GetDouble():0.00}");
+        }
+        catch { /* unparseable detail — show raw below */ }
+        return E(e.Detail);
+    }
+
+    static string Triple(System.Text.Json.JsonElement e) =>
+        E($"{e.GetProperty("category")} / {e.GetProperty("priority")} / {e.GetProperty("team")}");
 
     static string Options(string[] values, string? selected) => string.Join("",
         values.Select(v => $"<option{(v == selected ? " selected" : "")}>{E(v)}</option>"));

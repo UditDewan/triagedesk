@@ -1,7 +1,29 @@
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
+Db.Init();
+
+if (args.Contains("seed")) { Seed.Run(); return; }
+
 app.MapGet("/health", () => Results.Json(new { ok = true }));
+
+app.MapGet("/", () =>
+{
+    using var c = Db.Open();
+    return Results.Content(Html.Index(Db.Tickets(c)), "text/html");
+});
+
+// ponytail: raw form reads, no antiforgery — single local demo user
+app.MapPost("/tickets", async (HttpRequest req) =>
+{
+    var form = await req.ReadFormAsync();
+    string subject = form["subject"].ToString().Trim(), body = form["body"].ToString().Trim();
+    if (subject is "" || body is "") return Results.BadRequest("subject and body are required");
+
+    using var c = Db.Open();
+    Db.InsertTicket(c, DateTime.UtcNow.ToString("o"), subject, body);
+    return Results.Redirect("/");
+});
 
 app.Run();
 

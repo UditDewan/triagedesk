@@ -1,0 +1,107 @@
+[
+  {
+    "subject": "VPN down for the entire 3rd floor",
+    "body": "Since about 8:40 this morning nobody on the 3rd floor can connect to the VPN. Roughly 40 people affected, all getting 'gateway unreachable'. Wired connections in the office work fine.",
+    "status": "approved", "category": "Network", "priority": "P1", "team": "Network Ops",
+    "summary": "VPN gateway unreachable for ~40 users on the 3rd floor.", "confidence": 0.96, "hours_ago": 70
+  },
+  {
+    "subject": "Printer on 5F keeps jamming",
+    "body": "The big Xerox by the kitchen on the 5th floor jams on every duplex job. Single-sided prints are fine. We've cleared tray 2 twice already.",
+    "status": "approved", "category": "Hardware", "priority": "P3", "team": "Desktop Support",
+    "summary": "5th-floor Xerox jams on all duplex print jobs.", "confidence": 0.91, "hours_ago": 65
+  },
+  {
+    "subject": "Password reset for j.moreno",
+    "body": "Locked out after vacation, my AD password expired and the self-service reset link says my security questions are not set up. Need access before the 2pm client call.",
+    "status": "approved", "category": "Access & Accounts", "priority": "P3", "team": "Service Desk",
+    "summary": "AD password expired; self-service reset unavailable for user.", "confidence": 0.97, "hours_ago": 60
+  },
+  {
+    "subject": "Shared drive F: is full, team can't save",
+    "body": "Finance can't save anything to the F: drive since this morning. Error says there is not enough space on the disk. Month-end close is running this week.",
+    "status": "approved", "category": "Software", "priority": "P2", "team": "Applications",
+    "summary": "F: drive out of space, blocking Finance saves during month-end close.", "confidence": 0.74, "hours_ago": 55,
+    "ai_category": "Hardware", "ai_priority": "P3", "ai_team": "Desktop Support"
+  },
+  {
+    "subject": "Phishing email claiming to be from payroll",
+    "body": "Several of us got an email 'Payroll update required' asking to log in via a link to hr-portal-secure.com. I did not click it but at least one colleague may have. Forwarding headers on request.",
+    "status": "approved", "category": "Security", "priority": "P2", "team": "Security Ops",
+    "summary": "Phishing campaign impersonating payroll; possible credential exposure.", "confidence": 0.93, "hours_ago": 50
+  },
+  {
+    "subject": "Monitor flickers when docked",
+    "body": "My external monitor flickers black for a second every few minutes, but only when the laptop is in the dock. Direct HDMI works fine. Tried a different cable already.",
+    "status": "approved", "category": "Hardware", "priority": "P4", "team": "Desktop Support",
+    "summary": "External monitor flickers intermittently when laptop is docked.", "confidence": 0.89, "hours_ago": 46
+  },
+  {
+    "subject": "Expense app throws error 500 on submit",
+    "body": "Submitting any expense report in Concur gives 'internal server error 500'. Started yesterday afternoon. Two other people on my team see the same thing.",
+    "status": "approved", "category": "Software", "priority": "P2", "team": "Applications",
+    "summary": "Concur expense submissions failing with HTTP 500 for multiple users.", "confidence": 0.87, "hours_ago": 42
+  },
+  {
+    "subject": "Access request: new hire starting Monday",
+    "body": "Priya Shah joins the data team Monday. Needs AD account, email, Slack, Jira, and read access to the analytics warehouse. Manager approval attached in the HR ticket.",
+    "status": "approved", "category": "Access & Accounts", "priority": "P3", "team": "Service Desk",
+    "summary": "Provision accounts and standard access for new hire starting Monday.", "confidence": 0.94, "hours_ago": 38
+  },
+  {
+    "subject": "Wi-Fi very slow in conference rooms",
+    "body": "Video calls in Aspen and Birch conference rooms keep freezing. Speed test shows under 2 Mbps in the rooms but 200+ Mbps at desks. Happens at all times of day.",
+    "status": "approved", "category": "Network", "priority": "P3", "team": "Network Ops",
+    "summary": "Severely degraded Wi-Fi throughput isolated to two conference rooms.", "confidence": 0.82, "hours_ago": 34
+  },
+  {
+    "subject": "Laptop won't boot after Windows update",
+    "body": "My ThinkPad shows the spinning dots then a black screen since this morning's update. Tried holding power for 30 seconds, same result. I have a deadline today and no spare machine.",
+    "status": "approved", "category": "Hardware", "priority": "P2", "team": "Desktop Support",
+    "summary": "Laptop fails to boot after Windows update; user fully blocked.", "confidence": 0.90, "hours_ago": 30
+  },
+  {
+    "subject": "Outlook crashes immediately on open",
+    "body": "Outlook opens for two seconds then closes, every time, since I added a shared mailbox on Friday. Webmail works. I've rebooted twice.",
+    "status": "approved", "category": "Software", "priority": "P2", "team": "Desktop Support",
+    "summary": "Outlook desktop client crashes on launch after shared mailbox was added.", "confidence": 0.68, "hours_ago": 26,
+    "ai_category": "Software", "ai_priority": "P3", "ai_team": "Applications"
+  },
+  {
+    "subject": "Suspicious login alert from Singapore",
+    "body": "Got a 'new sign-in to your account' alert from Singapore at 3am. I have never been to Singapore and was asleep. I changed my password just now but wanted to report it.",
+    "status": "approved", "category": "Security", "priority": "P1", "team": "Security Ops",
+    "summary": "Possible account compromise: unrecognized overnight sign-in from abroad.", "confidence": 0.77, "hours_ago": 20,
+    "ai_category": "Security", "ai_priority": "P2", "ai_team": "Security Ops"
+  },
+  {
+    "subject": "Keyboard has sticky keys",
+    "body": "The E and R keys on my laptop keyboard stick and repeat sometimes. Coffee may have been involved. Not urgent but annoying.",
+    "status": "triaged", "category": "Hardware", "priority": "P4", "team": "Desktop Support",
+    "summary": "Laptop keyboard keys sticking after a probable coffee spill.", "confidence": 0.88, "hours_ago": 14
+  },
+  {
+    "subject": "CRM report export fails at 80%",
+    "body": "Exporting the quarterly pipeline report from the CRM stops at around 80% with 'export failed, try again later'. Tried three times over two days, same result. Smaller exports work.",
+    "status": "triaged", "category": "Software", "priority": "P3", "team": "Applications",
+    "summary": "Large CRM report export consistently fails before completion.", "confidence": 0.81, "hours_ago": 10
+  },
+  {
+    "subject": "Weird noise coming from the server room",
+    "body": "Walking past the server room on 2F I heard a loud clicking/grinding noise that wasn't there last week. Nothing looks wrong from the window. Thought someone should know.",
+    "status": "triaged", "category": "Other", "priority": "P2", "team": "Service Desk",
+    "summary": "Unidentified grinding noise reported from the 2F server room.", "confidence": 0.52, "hours_ago": 6
+  },
+  {
+    "subject": "Can't do the thing since yesterday",
+    "body": "The thing I usually click is not working since yesterday. It worked before. Please fix. Thanks.",
+    "status": "triaged", "category": "Other", "priority": "P3", "team": "Service Desk",
+    "summary": "Vague report of a broken workflow; needs clarification from the user.", "confidence": 0.45, "hours_ago": 4
+  },
+  {
+    "subject": "Impresora del piso 2 no funciona desde ayer",
+    "body": "La impresora grande del segundo piso no imprime nada desde ayer por la tarde. La pantalla muestra un error que no entiendo. Varios compañeros afectados.",
+    "status": "needs_review", "category": "Other", "priority": "P3", "team": "Service Desk",
+    "summary": "Automatic triage failed; needs human review.", "confidence": 0.0, "hours_ago": 2
+  }
+]

@@ -57,6 +57,39 @@ public static class Html
             """);
     }
 
+    public static string Review(List<Ticket> tickets)
+    {
+        var rows = string.Join("\n", tickets.Select(t => $"""
+            <tr>
+              <td>{t.Id}{(t.Confidence < 0.7 ? " <span class=\"badge\">Needs review</span>" : "")}</td>
+              <td>{E(t.Subject)}<br><span class="muted">{E(Trunc(t.Body, 90))}</span></td>
+              <td>{E(t.Summary)}<br><span class="muted">AI: {E(t.Category)} / {E(t.Priority)} / {E(t.Team)} · conf {Conf(t.Confidence)}</span></td>
+              <td>
+                <form method="post" action="/tickets/{t.Id}/approve"><button>Approve</button></form>
+              </td>
+              <td>
+                <form method="post" action="/tickets/{t.Id}/override">
+                  <select name="category">{Options(Triage.Categories, t.Category)}</select>
+                  <select name="priority">{Options(Triage.Priorities, t.Priority)}</select>
+                  <select name="team">{Options(Triage.Teams, t.Team)}</select>
+                  <button>Save override</button>
+                </form>
+              </td>
+            </tr>
+            """));
+        return Layout("Review", $"""
+            <h2>Review queue</h2>
+            <p class="muted">AI suggestions awaiting a human decision. Low-confidence tickets are flagged and sorted first.</p>
+            <table>
+              <tr><th>#</th><th>Ticket</th><th>AI suggestion</th><th></th><th>Override</th></tr>
+              {rows}
+            </table>
+            """);
+    }
+
+    static string Options(string[] values, string? selected) => string.Join("",
+        values.Select(v => $"<option{(v == selected ? " selected" : "")}>{E(v)}</option>"));
+
     public static string Conf(double? c) => c is null ? "" : c.Value.ToString("0.00");
 
     static string Trunc(string s, int n) => s.Length <= n ? s : s[..n] + "…";

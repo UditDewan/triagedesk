@@ -35,6 +35,45 @@ app.MapPost("/tickets", async (HttpRequest req) =>
     return Results.Redirect("/");
 });
 
+app.MapGet("/review", () =>
+{
+    using var c = Db.Open();
+    // low-confidence first — this is the user-in-the-loop queue
+    var tickets = Db.Tickets(c, """
+        WHERE status IN ('triaged', 'needs_review')
+        ORDER BY CASE WHEN COALESCE(confidence, 0) < 0.7 THEN 0 ELSE 1 END, id DESC
+        """);
+    return Results.Content(Html.Review(tickets), "text/html");
+});
+
+app.MapPost("/tickets/{id:long}/approve", (long id) =>
+{
+    using var c = Db.Open();
+    if (Db.GetTicket(c, id) is null) return Results.NotFound();
+    Db.Exec(c, "UPDATE tickets SET status = 'approved', decided_by = 'demo-user', decided_at = $n WHERE id = $id",
+        ("$n", DateTime.UtcNow.ToString("o")), ("$id", id)); // ponytail: no auth — decided_by hardcoded until a 2nd user exists
+    return Results.Redirect("/review");
+});
+
+app.MapPost("/tickets/{id:long}/override", async (long id, HttpRequest req) =>
+{
+    var form = await req.ReadFormAsync();
+    string cat = form["category"].ToString(), pri = form["priority"].ToString(), team = form["team"].ToString();
+    if (!Triage.Categories.Contains(cat) || !Triage.Priorities.Contains(pri) || !Triage.Teams.Contains(team))
+        return Results.BadRequest("invalid category, priority, or team");
+
+    using var c = Db.Open();
+    var t = Db.GetTicket(c, id);
+    if (t is null) return Results.NotFound();
+
+    Db.Exec(c, """
+        UPDATE tickets SET status = 'approved', category = $c, priority = $p, suggested_team = $t,
+          decided_by = 'demo-user', decided_at = $n WHERE id = $id
+        """,
+        ("$c", cat), ("$p", pri), ("$t", team), ("$n", DateTime.UtcNow.ToString("o")), ("$id", id));
+    return Results.Redirect("/review");
+});
+
 app.Run();
 
 public partial class Program { } // test host entry point

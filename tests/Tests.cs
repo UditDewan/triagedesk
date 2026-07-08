@@ -98,6 +98,73 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task Approve_sets_status_and_decided_fields()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"Approve {Guid.NewGuid():N}");
+
+        var resp = await client.PostAsync($"/tickets/{t.Id}/approve", null);
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, resp.StatusCode);
+
+        using var c = Db.Open();
+        var after = Db.GetTicket(c, t.Id)!;
+        Assert.Equal("approved", after.Status);
+        Assert.Equal("demo-user", after.DecidedBy);
+        Assert.NotNull(after.DecidedAt);
+        Assert.Equal(t.Category, after.Category); // AI suggestion accepted as-is
+    }
+
+    [Fact]
+    public async Task Override_applies_human_values()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"Override {Guid.NewGuid():N}");
+
+        var resp = await client.PostAsync($"/tickets/{t.Id}/override", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["category"] = "Software",
+                ["priority"] = "P3",
+                ["team"] = "Applications",
+            }));
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, resp.StatusCode);
+
+        using var c = Db.Open();
+        var after = Db.GetTicket(c, t.Id)!;
+        Assert.Equal("approved", after.Status);
+        Assert.Equal("Software", after.Category);
+        Assert.Equal("P3", after.Priority);
+        Assert.Equal("Applications", after.Team);
+        Assert.Equal("demo-user", after.DecidedBy);
+    }
+
+    [Fact]
+    public async Task Override_rejects_values_outside_enums()
+    {
+        var client = Client();
+        var t = await CreateTicket(client, $"BadOverride {Guid.NewGuid():N}");
+
+        var resp = await client.PostAsync($"/tickets/{t.Id}/override", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["category"] = "Gadgets", ["priority"] = "P1", ["team"] = "Network Ops" }));
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Review_queue_flags_low_confidence()
+    {
+        var t = await CreateWithHook(
+            (_, _) => Task.FromResult("""
+                {"category":"Other","priority":"P3","suggested_team":"Service Desk",
+                 "summary":"Vague ticket.","confidence":0.4}
+                """),
+            $"LowConf {Guid.NewGuid():N}");
+
+        var html = await Client().GetStringAsync("/review");
+        Assert.Contains(t.Subject, html);
+        Assert.Contains("Needs review", html);
+    }
+
+    [Fact]
     public async Task Out_of_enum_values_fall_back()
     {
         var t = await CreateWithHook(

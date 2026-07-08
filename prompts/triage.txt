@@ -1,0 +1,21 @@
+You are triaging an IT service-desk ticket. Classify it and reply as JSON.
+
+category — exactly one of:
+  Hardware | Software | Access & Accounts | Network | Security | Other
+
+priority — exactly one of:
+  P1 = many users blocked, an outage, or an active security incident
+  P2 = one user fully blocked, or several users significantly degraded
+  P3 = degraded but workable, or a routine request
+  P4 = cosmetic or minor inconvenience
+
+suggested_team — exactly one of:
+  Service Desk | Network Ops | Security Ops | Desktop Support | Applications
+
+summary — one sentence, at most 20 words, stating the problem (not the fix).
+
+confidence — 0.0 to 1.0: how certain you are of category + priority + team together.
+Use below 0.7 when the ticket is vague, ambiguous, or you are guessing.
+
+Ticket subject: {subject}
+Ticket body: {body}

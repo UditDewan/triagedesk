@@ -3,8 +3,17 @@ using Xunit;
 
 public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    static ApiTests() => Environment.SetEnvironmentVariable("TRIAGEDESK_DB",
-        Path.Combine(Path.GetTempPath(), $"triagedesk_test_{Guid.NewGuid():N}.db"));
+    const string ValidTriageJson = """
+        {"category":"Network","priority":"P1","suggested_team":"Network Ops",
+         "summary":"VPN outage blocking many users.","confidence":0.95}
+        """;
+
+    static ApiTests()
+    {
+        Environment.SetEnvironmentVariable("TRIAGEDESK_DB",
+            Path.Combine(Path.GetTempPath(), $"triagedesk_test_{Guid.NewGuid():N}.db"));
+        Triage.LlmHook = (_, _) => Task.FromResult(ValidTriageJson); // never hit the real API in tests
+    }
 
     readonly WebApplicationFactory<Program> factory;
 
@@ -12,18 +21,22 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
 
     HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-    static Dictionary<string, string> TicketForm(string subject) => new()
-    {
-        ["subject"] = subject,
-        ["body"] = "test body for " + subject,
-    };
-
     async Task<Ticket> CreateTicket(HttpClient client, string subject)
     {
-        var resp = await client.PostAsync("/tickets", new FormUrlEncodedContent(TicketForm(subject)));
+        var resp = await client.PostAsync("/tickets", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["subject"] = subject, ["body"] = "test body" }));
         Assert.Equal(System.Net.HttpStatusCode.Redirect, resp.StatusCode);
         using var c = Db.Open();
         return Db.Tickets(c, "WHERE subject = $s", ("$s", subject)).Single();
+    }
+
+    // Runs body with a temporary LLM fake, then restores the default happy hook.
+    async Task<Ticket> CreateWithHook(Func<string, string, Task<string>> hook, string subject)
+    {
+        var previous = Triage.LlmHook;
+        Triage.LlmHook = hook;
+        try { return await CreateTicket(Client(), subject); }
+        finally { Triage.LlmHook = previous; }
     }
 
     [Fact]
@@ -34,11 +47,17 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public async Task Create_ticket_persists_and_lists()
+    public async Task Create_ticket_persists_triage_and_lists()
     {
         var client = Client();
         var subject = $"Test ticket {Guid.NewGuid():N}";
-        await CreateTicket(client, subject);
+        var t = await CreateTicket(client, subject);
+
+        Assert.Equal("triaged", t.Status);
+        Assert.Equal("Network", t.Category);
+        Assert.Equal("P1", t.Priority);
+        Assert.Equal("Network Ops", t.Team);
+        Assert.Equal(0.95, t.Confidence);
 
         var html = await client.GetStringAsync("/");
         Assert.Contains(subject, html);
@@ -50,5 +69,45 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>
         var resp = await Client().PostAsync("/tickets", new FormUrlEncodedContent(
             new Dictionary<string, string> { ["subject"] = "", ["body"] = "" }));
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Malformed_llm_json_falls_back_after_one_retry()
+    {
+        var calls = 0;
+        var t = await CreateWithHook(
+            (_, _) => { calls++; return Task.FromResult("this is not json"); },
+            $"Malformed {Guid.NewGuid():N}");
+
+        Assert.Equal(2, calls); // retried exactly once
+        Assert.Equal("needs_review", t.Status);
+        Assert.Equal("Other", t.Category);
+        Assert.Equal("P3", t.Priority);
+        Assert.Equal(0.0, t.Confidence);
+    }
+
+    [Fact]
+    public async Task Llm_timeout_falls_back()
+    {
+        var t = await CreateWithHook(
+            (_, _) => throw new TaskCanceledException("simulated timeout"),
+            $"Timeout {Guid.NewGuid():N}");
+
+        Assert.Equal("needs_review", t.Status);
+        Assert.Equal(0.0, t.Confidence);
+    }
+
+    [Fact]
+    public async Task Out_of_enum_values_fall_back()
+    {
+        var t = await CreateWithHook(
+            (_, _) => Task.FromResult("""
+                {"category":"Gadgets","priority":"P9","suggested_team":"A-Team",
+                 "summary":"x","confidence":0.9}
+                """),
+            $"BadEnum {Guid.NewGuid():N}");
+
+        Assert.Equal("needs_review", t.Status);
+        Assert.Equal("Other", t.Category);
     }
 }

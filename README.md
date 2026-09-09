@@ -19,7 +19,7 @@ Tests (LLM always faked, temp database): `dotnet test tests`
 No API key? Everything still works — triage degrades to `needs_review` with confidence 0,
 and the human does the classification. That failure mode is deliberate.
 
-## Architecture (deliberately boring)
+## Architecture
 ```text
 Browser (server-rendered HTML, zero JS)
         │
@@ -36,7 +36,7 @@ are flagged and sorted to the top of the review queue — that's the user-in-the
 
 The application uses only **Gemini 3.8 Flash** (`gemini-3.8-flash`) for LLM inference.
 
-## Deliberately NOT building — and when each would earn its way in
+##  NOT building — and when each would earn its way in
 
 | Feature                        | Why not now                                  | When it's justified                                      |
 | ------------------------------ | -------------------------------------------- | -------------------------------------------------------- |

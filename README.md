@@ -10,7 +10,7 @@ total tickets, **override rate** (is the AI earning trust?), and average confide
 
 ```
 git clone <this repo> && cd triagedesk
-set ANTHROPIC_API_KEY=sk-ant-...        # PowerShell: $env:ANTHROPIC_API_KEY = "sk-ant-..."
+set Google_API_KEY=sk-ant-...        # PowerShell: $env:Google_API_KEY = "sk-ant-..."
 dotnet run --project app -- seed        # load 17 realistic demo tickets
 dotnet run --project app                # http://localhost:5000 (port printed on startup)
 ```

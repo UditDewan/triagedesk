@@ -29,7 +29,7 @@ Browser (server-rendered HTML, zero JS)
 ASP.NET Core minimal API — one process (app/)
         │                            ╲ one HTTPS call per new ticket
         ▼                             ▼
-SQLite file (app.db, two tables)   Gemini API (Gemini-opus-4-8, schema-enforced JSON)
+SQLite file (app.db, two tables)   Gemini API (Gemini-Gemini 3.8 Flash, schema-enforced JSON)
 ```
 
 ~600 lines of C#. `Program.cs` routes, `Db.cs` SQLite helpers, `Triage.cs` the one LLM call,

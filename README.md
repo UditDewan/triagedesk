@@ -1,7 +1,7 @@
 # TriageDesk
 
 AI-assisted service-desk ticket triage with a human in the loop. A user submits a ticket;
-Claude classifies its category, priority (P1–P4), and team, writes a one-sentence summary,
+Gemini classifies its category, priority (P1–P4), and team, writes a one-sentence summary,
 and reports a confidence score. A human reviewer approves or overrides every suggestion.
 Every action lands in an audit trail, and the dashboard shows three honest numbers:
 total tickets, **override rate** (is the AI earning trust?), and average confidence.
@@ -29,7 +29,7 @@ Browser (server-rendered HTML, zero JS)
 ASP.NET Core minimal API — one process (app/)
         │                            ╲ one HTTPS call per new ticket
         ▼                             ▼
-SQLite file (app.db, two tables)   Claude API (claude-opus-4-8, schema-enforced JSON)
+SQLite file (app.db, two tables)   Gemini API (Gemini-opus-4-8, schema-enforced JSON)
 ```
 
 ~600 lines of C#. `Program.cs` routes, `Db.cs` SQLite helpers, `Triage.cs` the one LLM call,
